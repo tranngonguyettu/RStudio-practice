@@ -1,0 +1,87 @@
+---
+output:
+  pdf_document: default
+---
+.
+---
+title: "Electronic consumption analysis - restaurant upgrade investment"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## a. Check the balance of the design
+
+```{r}
+
+energy <- read.csv("energy.csv", header = TRUE)
+head(energy)
+table(energy$menu, energy$range)
+```
+
+Since the counts of observations in each combination of menu and range are equal (8 for each), we can conclude the design is balanced.
+
+## b.Two different preliminary graphs and comment
+
+```{r}
+boxplot(consumption ~ menu + range, data = energy)
+```
+
+The boxplot compares the consumption of energy in every combination of menu and range.
+It shows that menu 1 across different levels of range has higher consumption than menu 2 across different range levels. Besides, the consumption at range 3 have the lowest consumption within 2 menus
+
+```{r}
+interaction.plot(energy$menu,energy$range,energy$consumption, trace.label='range',
+                 xlab='menu', ylab = 'consumption',col=1:5)
+```
+
+The interaction plot shows how the mean of consumption changes with different levels of range and types of menu. The consumption tend to decrease moving along from menu 1 to menu 2, regardless of the range level.The lines for range 1, range 3 and range 5 are parallel. In contrast, the lines for range 2 and 4 are non-parallel, suggesting a possible interaction between 2 main effects. There are larger differences among lines of range 1,3 and 5 compared to range 2 and 4.
+
+## c. Mathematical formulation for the full interaction model
+
+$Y_{ijk} = \mu + \alpha_i + \beta_j + \gamma_{ij} + \varepsilon_{ijk}$
+
+-   $Y_{ijk}$: the $k^{th}$ replicate response of the treatment at $i^{th}$ level in factor menu and $j^{th}$ level in factor range
+-   $\mu$: the overall population mean
+-   $\alpha_i$: the main effect of $i^{th}$ level of factor menu for $i$ = 1,2
+-   $\beta_j$: the main effect of $j^{th}$ level of factor range for $j$ = 1,2,3,4,5
+-   $\gamma_{ij}$: effect of the combined effect of $i^{th}$, $j^{th}$ combination of menu and range
+-   $\varepsilon_{ijk}$: unexplained variation for each replicated observation, $\varepsilon_{ijk}$ ~ N(0, $\sigma^2$)
+
+## d. Analyse the effect of range and menu
+
+### Null and alternative hypothesis
+
+-   $H_0: \gamma_{ij} = 0$ for all i,j (No interaction between menu and range)
+-   $H_1:$ At least one $\gamma_{ij}$ non-zero (There is interaction between menu and range)
+
+### Perform the analysis
+
+```{r}
+energy.aov = lm(consumption ~ as.factor(menu) * as.factor(range), data = energy)
+anova(energy.aov)
+```
+
+-   The anova test was performed to test the effect of menu and range on energy consumption, including both main effects (menu and range) and their interaction
+-   The anova test shows that both menu and range are significant terms since their p-value are smaller than 0.05.
+-   In addition, the p-value of interaction between menu and range are statistically significant (0.000266<0.05), indicating that the effect of menu depends on the level of range and vice versa
+
+### Check assumptions
+
+```{r}
+par(mfrow = c(1,2))
+plot(energy.aov, which = 1:2)
+```
+
+The diagnostic plots seem to validate the assumptions.
+In the residuals vs fitted plots, there is no pattern and the residuals appear randomly scattered around 0. This means the linearity and constant variance are reasonably met. The QQ plot shows that the residuals are approximately close to the linear trend, suggesting that the assumption of normality is satisfied
+
+### Interpret the results
+-   The interaction between menu and range is significant as $F_{4,70}$ = 6.1522 and the p-value = 0.0002663\< 0.05, indicating that the effect of menu on consumption depends on the type of range and vice versa.
+-   As a result, main effects should not be tested separately since the interaction is significant. Therefore, the differences in consumption should be considered depending on both main effects
+
+### Conclusion
+At the 5% significance level, p-value = 0.0002663 <0.05. This indicates that there is strong evidence against the null hypothesis of no interaction. As a result, there is an interaction between menu and range on consumption. Consequently, the effect of menu on consumption will change depending on the level of range and vice versa. Main effects should be tested in the context of this interaction
+

@@ -1,0 +1,148 @@
+---
+output:
+  pdf_document: default
+---
+.
+---
+title: "Risk factors analysis - sleep study"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## a. Reading csv and correlation matrix
+
+```{r 1a}
+sleep <- read.csv('sleep.csv', header = TRUE)
+head(sleep)
+plot(sleep)
+pairs(sleep, panel = panel.smooth)
+cor(sleep)
+```
+
+Comment on relationships: Most predictor variables have weak positive linear relationships with the response variable.
+Because none of the predictor correlations are strong enough (none of them are close to 1).
+Some predictors might be correlated with others as the correlation is high.
+E.g: Bmi and neck_size might be linear correlated as the correlation of them is 0.67087 (close to 1)
+
+## b. Fit model
+
+```{r 1b}
+sleep.lm <- lm(ai ~ age + bmi + neck_size + sbp, data = sleep)
+summary(sleep.lm)
+```
+
+```{r}
+summary(sleep.lm)$coefficients["neck_size",]
+qt(0.975,117)
+```
+Based on the summary of neck_size coefficients, $\beta_{\text{neck\_size}} = 0.0406$ and std.error = 0.0142 with $t_{117,0.975}$ = 1.980. The 95% confidence interval is: $\beta_{\text{neck\_size}}$ $\pm$ $t_{117,0.975}$ $\cdot$ Std.error = 0.0406 $\pm$ 1.980 $\cdot$ 0.0142 = (0.0125,0.0687)
+
+- Comment: 95% Confidence interval for the an extra cm of neck_size on ai is (0.0125,0.0687).
+For an extra cm of neck size, the change of ai is likely to increase by from 0.0125 to 0.0687 units, with the variable constant of other predictors
+
+## c. ANOVA test
+
+### Mathematical multiple regression:
+
+$\hat{ai} = \beta_0 + \beta_{\text{age}}*age + \beta_{\text{bmi}}*bmi + \beta_{\text{neck\_size}}*necksize + \beta_{\text{sbp}}*sbp$ 
+
+-   $\beta_0 = -0.1594$ is the intercept
+-   $\beta_{\text{age}} = 0.0088$
+-   $\beta_{\text{bmi}} = -0.00985$
+-   $\beta_{\text{neck\_size}} = 0.0406$
+-   $\beta_{\text{sbp}} = 0.0102$
+-   $\beta_{\text{age}}, \beta_{\text{bmi}}, \beta_{\text{neck\_size}}, \beta_{\text{sbp}}$ are the regression coefficients for age, bmi, neck size and systolic blood pressure (sbp) respectively
+
+### Hypotheses for ANOVA test
+
+-   $H_0: \beta_{\text{age}}= \beta_{\text{bmi}}= \beta_{\text{neck\_size}}= \beta_{\text{sbp}}$ = 0 (no relationship between predictors and response)
+-   $H_1:$ Not all $\beta_i = 0$ (at least one predictor has a linear relationship with the response)
+
+### Produce an ANOVA test for multiple regression model
+
+```{r 1}
+anova(sleep.lm)
+```
+
+-   Regression SS of full model = 4.591 + 1.605 + 2.646 + 2.425 = 11.267
+-   Residual SS of full model = 34.337 (in the anova test)
+-   Regression MS = Reg SS/k = 11.267/4 = 2.8168 (k=4)
+-   Residual MS = 0.2935 (in the anova test)
+-   F-obs = Reg MS/Res MS = 2.8168/0.2935 = 9.598
+-   F-statistic for this test is 9.598
+
+### Null distribution
+
+-   $F_{4,117} = 9.598$
+
+### Compute the p-value
+
+```{r}
+pf(9.598, 4, 117, lower.tail = FALSE)
+```
+
+-   $p(F_{4,117} \geq 9.598) = 0.000000953 < 0.05$
+
+### Conclusion
+
+-   Based on the ANOVA test, p-value is below the significance level of 5%
+-   Statistical conclusion: Since p-value is less than 0.05, we reject the null hypothesis. There is at least one predictor variable has a linear relationship with the response variable
+-   Contextual conclusion: This provide evidence that at least one of predictor variables (age, bmi, neck_size, sbp) has a linear relationship with $\hat{ai}$ - the response variable. The model is useful in explaining variation in $\hat{ai}$
+
+## d. Validate the full model
+
+```{r}
+par(mfrow = c(1,2))
+plot(sleep.lm, which = 1:2)
+```
+
+Comment: The QQ plot shows that the residuals appear to be normally distributed.
+There is no pattern and the residuals appear randomly scattered around 0 in residuals vs fitted plot, suggesting the linearity and constant variance are reasonably satisfied.
+The full regression model is appropriate to explain the $\hat{ai}$ response variable.
+
+## e. Find and comment R squared
+$R^2$ = Regression SS/Total SS = 11.267/(11.267+34.337) = 0.247 (as same in the summary)
+
+$R^2 = 0.2471 = 24.7%$.
+This suggests that approximately 24.7% of the variation in $\hat{ai}$ response could be explained by the predictors age, bmi, neck_size and sbp in the full regression model
+
+## f. The best multiple regression model
+
+```{r}
+summary(sleep.lm)
+
+```
+
+As the p-value of bmi is 0.38557\>0.05 (based on the analysis of full model), suggesting that the bmi predictor is insignificant.
+We remove bmi to find the best multiple regression model
+
+```{r}
+sleep2 <- lm(ai ~ age + neck_size + sbp, data = sleep)
+summary(sleep2)
+par(mfrow = c(1,2))
+plot(sleep2, which = 1:2)
+```
+
+As a result, all the variables now are significant with the p-value smaller than 0.05. The best multiple regression model to explain the data is the fitted regression model without bmi variable, where $\hat{ai}$ is the predicted response and age, neck_size and sbp are the predictor variables.
+
+The final fitted regression model is: $\hat{ai} = \beta_0 + \beta_{\text{age}}*age + \beta_{\text{neck\_size}}*necksize + \beta_{\text{sbp}}*sbp$ 
+
+-   $\beta_0 = -0.0662$ is the intercept
+-   $\beta_{\text{age}} = 0.009$
+-   $\beta_{\text{neck\_size}} = 0.0326$
+-   $\beta_{\text{sbp}} = 0.0096$
+-   $\beta_{\text{age}}, \beta_{\text{neck\_size}}, \beta_{\text{sbp}}$ are the regression coefficients for age, neck size and systolic blood pressure (sbp) respectively
+
+## g. R squared and adjusted R squared in full model and the final fitted model
+
+In the full model: $R^2 = 0.2471$, $R_{\text{adj}}^2 = 0.2213$. The full model explains 24.7% of the variation in $\hat{ai}$ response. After penalizing for model complexity, 22.31% of the variation in $\hat{ai}$ response is explained.
+
+The fitted model without bmi: $R^2 = 0.2422$, $R_{\text{adj}}^2 = 0.223$. The model without bmi explains 24.22% of the variation in $\hat{ai}$ response. After penalizing for model complexitiy, 22.23% of the variation in $\hat{ai}$ response is explained
+
+The values of $R^2$ always increase when more predictors are added. So the value of $R^2$ of model decrease from 0.2471 (full model) to 0.2422 (without bmi)
+
+However, the $R_{\text{adj}}^2$ increase from 0.2213 (full model) to 0.2231 (without bmi). Since the bmi predictor did not meaningfully contribute to the model
+
